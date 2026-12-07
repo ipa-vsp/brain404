@@ -1,0 +1,21 @@
+site_name: Brain404
+site_url: https://ipa-vsp.github.io/brain404/
+repo_url: https://github.com/ipa-vsp/brain404
+theme: readthedocs
+plugins:
+  - search
+extra_javascript:
+  - copy.js
+validation:
+  links:
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Editor Setup: editors.md
+  - Docker: docker.md
+  - ROS 2: ros2.md
+  - Claude Code: claude.md
+  - Prompt Templates: templates.md
