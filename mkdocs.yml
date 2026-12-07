@@ -1,6 +1,7 @@
 site_name: Brain404
 site_url: https://ipa-vsp.github.io/brain404/
 repo_url: https://github.com/ipa-vsp/brain404
+edit_uri: edit/main/docs/
 theme: readthedocs
 plugins:
   - search

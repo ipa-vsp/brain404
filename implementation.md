@@ -7,8 +7,8 @@
 - [x] Add short steps, copy-ready commands, success checks, and links to the full documentation.
 - [x] Add Claude Code workspace setup, Ponytail and Caveman installation, and all ten prompt templates.
 - [x] Build the site on pull requests and deploy it to GitHub Pages from `main`.
-- [ ] Check the commands and links, then walk through the site as a first-time reader.
-- [ ] Verify the public GitHub Pages URL after deployment.
+- [x] Check the Docker and ROS 2 commands, confirm the editor and plugin instructions against their sources, and walk through the site's navigation and Copy controls.
+- [x] Verify the public GitHub Pages URL and all seven pages after deployment.
 
 ## Suggested additions
 

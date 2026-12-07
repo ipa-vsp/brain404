@@ -2,7 +2,13 @@
 
 ## Install the CLI
 
-For Linux, macOS, or WSL, use the [Claude Code installer](https://code.claude.com/docs/en/setup#install-claude-code). Check the installation in a new terminal:
+Run the official installer on Linux, macOS, or WSL. For native Windows or other methods, see the [Claude Code setup guide](https://code.claude.com/docs/en/setup#install-claude-code).
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+Check the installation in a new terminal:
 
 ```bash
 claude --version
@@ -42,6 +48,6 @@ bash .claude/skills/plugin-skills-setup/scripts/setup_plugins.sh install all --a
 bash .claude/skills/plugin-skills-setup/scripts/setup_plugins.sh check --agent claude
 ```
 
-Restart Claude Code. Use `/ponytail` for focused changes and `/caveman` for shorter replies. Claude Code includes `/simplify`. To browse other plugins, open `/plugin` and choose **Discover**. [Plugin setup script](https://github.com/ipa-vsp/.claude/tree/main/skills/plugin-skills-setup) · [Claude Code plugin guide](https://code.claude.com/docs/en/plugins/install)
+Restart Claude Code. The script sets both modes to opt-in by default. Use `/ponytail` for focused changes and `/caveman` for shorter replies. Claude Code includes `/simplify`. To browse other plugins, open `/plugin` and choose **Discover**. [Plugin setup script](https://github.com/ipa-vsp/.claude/tree/main/skills/plugin-skills-setup) · [Claude Code plugin guide](https://code.claude.com/docs/en/plugins/install)
 
 Pick a [prompt template](templates.md) to start the task.
