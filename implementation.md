@@ -9,12 +9,11 @@
 - [x] Build the site on pull requests and deploy it to GitHub Pages from `main`.
 - [x] Check the Docker and ROS 2 commands, confirm the editor and plugin instructions against their sources, and walk through the site's navigation and Copy controls.
 - [x] Verify the public GitHub Pages URL and all seven pages after deployment.
-
-## Suggested additions
-
-- [ ] Add a Dev Container starter page if the same configuration is reused across projects.
-- [ ] Add a simulation quick start for the Isaac Lab or MuJoCo setup used most often.
-- [ ] Add a short guide to choosing a repository's formatting and pre-commit hooks.
+- [x] Add a Dev Container starter in Editor Setup that can use the image from the Docker guide.
+- [x] Add a self-contained Simulation & RL quick start for Isaac Sim and Isaac Lab, MuJoCo, LeRobot, and cuRobo.
+- [x] Document formatting and pre-commit hooks on the ROS 2 page.
+- [x] Embed screenshots with descriptive alt text on the Docker and ROS 2 pages.
+- [x] Confirm that none of the eight documentation pages link to the excluded personal repositories.
 
 ## Documentation workflow
 

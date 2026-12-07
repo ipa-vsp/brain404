@@ -6,6 +6,7 @@ theme: readthedocs
 plugins:
   - search
 extra_javascript:
+  - mermaid-init.js
   - copy.js
 validation:
   links:
@@ -15,8 +16,9 @@ validation:
 nav:
   - Home: index.md
   - Installation: installation.md
-  - Editor Setup: editors.md
   - Docker: docker.md
+  - Editor Setup: editors.md
   - ROS 2: ros2.md
-  - Claude Code: claude.md
+  - Simulation & RL: simulation-rl.md
+  - AI Agents & Skills: claude.md
   - Prompt Templates: templates.md

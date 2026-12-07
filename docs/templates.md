@@ -2,9 +2,46 @@
 
 Use **Copy** above a template. Fill in the angle-bracket fields and paste it into your coding agent. Set the host, modes, and agents for the current task.
 
-[Source and agent-specific syntax](https://github.com/ipa-vsp/.claude/blob/1b4f2de9375e08ef21471f0f0e1cff778ebe9d4b/README.md#prompt-templates)
+The templates use Claude Code syntax. Use the tables below to adapt them to your host. See [AI Coding Agents, Skills & Memory](claude.md) for setup.
 
-## T0 — Universal skeleton (any task)
+## Cross-agent syntax
+
+| Task | Claude Code | Codex | Antigravity (`agy`) | Copilot CLI |
+| --- | --- | --- | --- | --- |
+| Repo skill | `/rea-wiki-vault` | `$rea-wiki-vault` | `/rea-wiki-vault` | `/rea-wiki-vault` |
+| Plugin skill | `/caveman`, `/ponytail` | `$caveman`, `$ponytail` | `/caveman`, `/ponytail` | `/caveman`, `/ponytail:ponytail` |
+| Simplify | `/simplify` | `$code-simplify` | `/code-simplify` | `/code-simplify` |
+| Sub-agents | `uab` or `uat` in the message | Use Orca for workers (no `uab`/`uat` trigger) | Use Orca for workers (no `uab`/`uat` trigger) | Use Orca for workers (no `uab`/`uat` trigger) |
+| Model + effort | `claude --model opus --effort high` | `codex -m <model> -c model_reasoning_effort=high` | `agy --model <model> --effort high` | `copilot --model <model\|auto> --reasoning-effort high` |
+| Vault access | `claude --add-dir ~/rea-wiki-vault` | `codex --sandbox workspace-write --add-dir ~/rea-wiki-vault` | `/add-dir ~/rea-wiki-vault` in the TUI, then approve in `/permissions` | `copilot --add-dir ~/rea-wiki-vault` |
+
+## When to enable Caveman and Ponytail
+
+| Situation | Caveman | Ponytail |
+| --- | --- | --- |
+| Quick code, fix, or test loop with known context | On | `lite` or `full` |
+| New feature at risk of overbuilding | Optional | `full` |
+| Debugging with logs and hypotheses | On | Off |
+| Design, ADRs, docs, explanations, or review reports | Off | Off |
+| Safety-critical work, hardware, lifecycle, or QoS | Off | Off. Project rules take priority. |
+
+Templates show starting defaults for the primary coding or test loop: `T1` uses `ponytail full` only for implementation after design, and it never overrides lifecycle or QoS rules. `T3` assumes simulation or an isolated software test target, so turn both modes **Off** for any step that touches real hardware; in `T8`, turn Caveman **Off** for `design`, `docs`, and `review` workers.
+
+## Model tier and reasoning effort by role
+
+Choose the closest available tier on your host. Use `max` only when the extra reasoning cost is justified. Effort support varies by model. The Codex workspace default in these examples is `gpt-6.2-sol` at `medium`.
+
+| Role | Model tier or example | Effort | Typical work |
+| --- | --- | --- | --- |
+| Coordinator or architect | Top tier (`fable` or `opus`) | `high` to `xhigh` | Split work, make design decisions, integrate changes. |
+| Implementer | `opus`, `sonnet`, or the Codex default | `medium` to `high` | Write features and tests. |
+| Mechanical editor | `sonnet` or `haiku` | `low` | Rename or format code. Make other small edits as needed. |
+| Locator or reader | `haiku` or `sonnet` | `low` | Find files, map a directory, or summarize. |
+| Reviewer | `opus` | `high` | Check for bugs and violations of Clean Architecture or ROS 2 rules. |
+| Hard debugging | `fable` or `opus` | `xhigh` | Investigate intermittent faults or faults caused by concurrency or timing. |
+| Writer | `opus` or `sonnet` | `medium` | Write docs. Draft newsletters or posts. |
+
+## T0: Universal skeleton (any task)
 
 ```markdown
 # TARGET: <one line: what I want, in plain words>
@@ -42,7 +79,7 @@ Mode: caveman <on|off> · ponytail <off|lite|full>    Agents: <uab | uat | none>
 /rea-wiki-vault <adr|test|debug|runbook|experiment|ingest> "<title>": record what changed and the evidence.
 ```
 
-## T1 — Develop a feature (write code)
+## T1: Develop a feature (write code)
 
 ```markdown
 # TARGET: Add <feature> to <package>
@@ -85,7 +122,7 @@ Mode: caveman off · ponytail full    Agents: uab   (architect before, reviewers
 /rea-wiki-vault adr "<feature> design"   and/or   /rea-wiki-vault trace "<feature flow>"
 ```
 
-## T2 — Debug / fix a bug
+## T2: Debug / fix a bug
 
 ```markdown
 # TARGET: Fix <symptom> in <component>
@@ -124,7 +161,7 @@ Mode: caveman on · ponytail off    Agents: uab (ros2-runtime-diagnoser for past
 /rea-wiki-vault debug "<symptom>": root cause (SEEN), fix commit, test name
 ```
 
-## T3 — Test (write tests, or run & verify the live system)
+## T3: Test (write tests, or run & verify the live system)
 
 ```markdown
 # TARGET: <Write tests for <module>> | <Verify <behaviour> on the running system>
@@ -159,7 +196,7 @@ Mode: caveman on · ponytail lite    Agents: uat   (runner → injector → diag
 /rea-wiki-vault test "<scenario>": commands, results, coverage gaps
 ```
 
-## T4 — Documentation (README, ADR, runbook, design doc)
+## T4: Documentation (README, ADR, runbook, design doc)
 
 ```markdown
 # TARGET: Write <doc type> for <subject>
@@ -192,7 +229,7 @@ Mode: caveman OFF · ponytail off    Agents: none
 /rea-wiki-vault <adr|runbook> "<title>"   (link the doc; don't copy it into the vault)
 ```
 
-## T5 — Research / ingest (paper, website, repo, datasheet)
+## T5: Research / ingest (paper, website, repo, datasheet)
 
 ```markdown
 # TARGET: Understand <topic> and decide <question>
@@ -225,7 +262,7 @@ Mode: caveman off · ponytail off    Agents: none (or T8 to fan out)
 /rea-wiki-vault query is now answerable; update the concept hub
 ```
 
-## T6 — Review, simplify & prepare a PR
+## T6: Review, simplify & prepare a PR
 
 ```markdown
 # TARGET: Get <branch / PR #> ready to merge
@@ -261,7 +298,7 @@ Mode: caveman off · ponytail off    Agents: uab   (ros2-style-reviewer before t
 /rea-wiki-vault adr | test : link the PR and final test results
 ```
 
-## T7 — Writing (newsletter issue, LinkedIn post, paper)
+## T7: Writing (newsletter issue, LinkedIn post, paper)
 
 ```markdown
 # TARGET: Write <newsletter section | LinkedIn post | paper section> about <topic>
@@ -296,7 +333,7 @@ Mode: caveman OFF · ponytail off    Agents: none
 /rea-wiki-vault ingest <final text or link> (only if it should be findable later)
 ```
 
-## T8 — Orchestration: fan out to child agents
+## T8: Orchestration: fan out to child agents
 
 ```markdown
 # TARGET: <overall goal>
@@ -335,7 +372,7 @@ Mode: caveman on for workers · off for the final report
 /rea-wiki-vault adr "<goal>" + test note with the final commands and results
 ```
 
-## T9 — Experiment / RL training run
+## T9: Experiment / RL training run
 
 ```markdown
 # TARGET: Train / evaluate <policy> on <task> to answer <question>
