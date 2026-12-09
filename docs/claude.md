@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-Set up a Linux robotics workstation for Claude Code, GitHub Copilot CLI, Codex, and Antigravity (`agy`). Keep project instructions in one directory, make engineering evidence available to agents that need it, and opt into plugins or workers only when the task calls for them.
+Set up a Linux robotics workstation for Claude Code, GitHub Copilot CLI, Codex, Antigravity (`agy`), and OpenCode (including Fraunhofer FhGenie on-prem models in Orca). Keep project instructions in one directory, make engineering evidence available to agents that need it, and opt into plugins or workers only when the task calls for them.
 
 ## Before you start
 
@@ -25,12 +25,13 @@ claude --version
 claude doctor
 ```
 
-Run `claude` from the workspace root and follow the sign-in prompt. Install any companion CLI you plan to use from its official setup guide: [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/copilot-cli/install-copilot-cli), [Codex](https://developers.openai.com/codex/cli), or [Antigravity CLI](https://antigravity.google/cli). Verify the ones you installed:
+Run `claude` from the workspace root and follow the sign-in prompt. Install any companion CLI you plan to use from its official setup guide: [GitHub Copilot CLI](https://docs.github.com/copilot/how-tos/copilot-cli/install-copilot-cli), [Codex](https://developers.openai.com/codex/cli), [Antigravity CLI](https://antigravity.google/cli), or [OpenCode](https://opencode.ai) (`curl -fsSL https://opencode.ai/install | bash`). Verify the ones you installed:
 
 ```bash
 copilot --version
 codex --version
 agy --version
+opencode --version
 ```
 
 Install [Graphify](https://graphify.com) if you want a local code graph:
@@ -321,12 +322,145 @@ In Claude Code, include `uab` or `uat` in each message that should run a workflo
 
 Use the Orca `/orchestration` skill when work splits into independent changes with clear file ownership or needs a different agent. Give each writing worker an isolated Git worktree, a bounded task, and a check command. Keep dependent steps in order. The coordinator reviews each result and integrates the diffs. For one small or tightly coupled change, stay in one worktree. Start with [template T8](templates.md#t8-orchestration-fan-out-to-child-agents).
 
+## 7. Configure OpenCode with Fraunhofer FhGenie (on-prem) and Orca
+
+Use OpenCode as the coding agent inside Orca when you want an Orca bot backed by Fraunhofer's on-premises FhGenie OpenAI-compatible API (`https://fhgenie.fraunhofer.de/v1`). Orca handles bot/task orchestration, OpenCode handles terminal/file tools, and FhGenie serves the model.
+
+### Store the FhGenie API token outside the repository
+
+Save your token in a user-only file so OpenCode can load it without committing secrets to a repository or pasting keys into config files:
+
+```bash
+mkdir -p ~/.secrets
+chmod 700 ~/.secrets
+
+read -rsp "FhGenie API token: " TOKEN
+echo
+printf '%s' "$TOKEN" > ~/.secrets/fhgenie-key
+chmod 600 ~/.secrets/fhgenie-key
+unset TOKEN
+```
+
+Check which models your token can access (requires `jq`):
+
+```bash
+curl -sS \
+  -H "Authorization: Bearer $(cat ~/.secrets/fhgenie-key)" \
+  https://fhgenie.fraunhofer.de/v1/models \
+  | jq -r '.data[].id'
+```
+
+Exclude non-chat models such as embeddings (`BAAI/bge-m3`, `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`) and image generation (`Tongyi-MAI/Z-Image-Turbo`) from your OpenCode chat configuration.
+
+### Configure `~/.config/opencode/opencode.json`
+
+Leave Orca-managed files in `~/.config/opencode/` (`cli.json`, `tui.json`, `service.json`) unchanged. If `~/.config/opencode/opencode.json` already exists, merge the `fhgenie` provider block instead of replacing the file.
+
+For OpenCode v2 (`opencode v2.5.0`+), save the following to `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "fhgenie/glm",
+  "small_model": "fhgenie/deepseek-flash",
+  "providers": {
+    "fhgenie": {
+      "name": "Fraunhofer FhGenie",
+      "package": "@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "https://fhgenie.fraunhofer.de/v1",
+        "apiKey": "{file:~/.secrets/fhgenie-key}"
+      },
+      "models": {
+        "glm": {
+          "modelID": "nvidia/GLM-5.3-NVFP4",
+          "name": "FhGenie GLM-5.3",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "glm-5.2": {
+          "modelID": "nvidia/GLM-5.2-NVFP4",
+          "name": "FhGenie GLM-5.2",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "deepseek-flash": {
+          "modelID": "deepseek-ai/DeepSeek-V4.1-Flash",
+          "name": "FhGenie DeepSeek V4.1 Flash",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "deepseek-v4-0731": {
+          "modelID": "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "name": "FhGenie DeepSeek V4 Flash 0731",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "qwen": {
+          "modelID": "nvidia/Qwen3.8-27B-NVFP4",
+          "name": "FhGenie Qwen3.8 27B",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "nemotron-nano": {
+          "modelID": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
+          "name": "FhGenie Nemotron-3 Nano 4B",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "soofi-elbe": {
+          "modelID": "Soofi-Project/Soofi-Elbe",
+          "name": "FhGenie Soofi Elbe",
+          "limit": { "context": 262144, "output": 32768 }
+        },
+        "orchestrator-8b": {
+          "modelID": "nvidia/Orchestrator-8B",
+          "name": "FhGenie Orchestrator 8B",
+          "limit": { "context": 40960, "output": 8192 }
+        }
+      }
+    }
+  }
+}
+```
+
+All 8 chat models above support both plain chat and file-read tool calling in OpenCode v2:
+
+| OpenCode key | FhGenie model ID | Recommended use |
+| --- | --- | --- |
+| `fhgenie/glm` | `nvidia/GLM-5.3-NVFP4` | Default main model for deeper reasoning (slower: ~1.5–3 min per turn). |
+| `fhgenie/glm-5.2` | `nvidia/GLM-5.2-NVFP4` | Alternative reasoning model (~1.5–3 min per turn). |
+| `fhgenie/deepseek-flash` | `deepseek-ai/DeepSeek-V4.1-Flash` | Default `small_model` and fast interactive coding (~1–3 s per turn). |
+| `fhgenie/deepseek-v4-0731` | `deepseek-ai/DeepSeek-V4-Flash-0731` | Fast pinned DeepSeek Flash snapshot (~1–3 s per turn). |
+| `fhgenie/qwen` | `nvidia/Qwen3.8-27B-NVFP4` | Fast general coding and analysis (~2 s per turn). |
+| `fhgenie/nemotron-nano`, `fhgenie/soofi-elbe`, `fhgenie/orchestrator-8b` | Lightweight / specialized models | Fast lightweight tasks (`orchestrator-8b` has a 40,960-token context limit). |
+
+### Verify OpenCode before creating an Orca bot
+
+Validate the JSON, confirm the models register, and run a quick CLI check:
+
+```bash
+jq -e . ~/.config/opencode/opencode.json > /dev/null
+opencode models --standalone | grep fhgenie
+opencode run --standalone --archived -m fhgenie/deepseek-flash "Reply with exactly: OK"
+```
+
+Then launch `opencode` in your workspace, type `/models` to pick a `fhgenie/*` model, and ask it to read a file in the repository to verify tool calling.
+
+### Create the bot in Orca
+
+1. Open **Bots** in the Orca sidebar, click **`+`**, and select **New bot → Start from scratch**.
+2. Enter the bot name, description, and role instructions (for example, ROS 2 Jazzy, `ros2_control`, C++/Python, and testing conventions).
+3. Under execution host and agent settings, click **Change**, select **OpenCode**, and set the model to `fhgenie/glm` (deeper reasoning) or `fhgenie/deepseek-flash` / `fhgenie/qwen` (faster turnaround).
+4. Click **Create**.
+
+Operational notes:
+
+- **Token expiry:** Renew `~/.secrets/fhgenie-key` every 30 days.
+- **Fair use:** Avoid continuous multi-agent loops against the FhGenie User API; use LLMaaS for heavy automated workloads.
+- **Data privacy:** Using an on-prem model does not automatically make external Orca integrations compliant with institutional policies.
+
 ## Check the result
 
 1. Confirm that each selected CLI prints a version. From the project root, open a fresh session and check that it can read the project instructions and find one installed skill using the [syntax table](templates.md#cross-agent-syntax).
 2. Check the workspace links with `readlink -e AGENTS.md .agents/{skills,rules,workflows} .codex/skills .github/{copilot-instructions.md,skills}`. Every path should resolve to the expected entry under `.claude/`.
 3. Confirm the agent can read `~/rea-wiki-vault/index.md` if you added the vault. Ask for a read-only query before approving any write.
 4. Check `claude plugin list`, `codex plugin list`, `agy plugin list`, or `copilot plugin list` for the marketplace or locally installed plugins. In a fresh session, confirm neither mode starts on its own. Invoke a mode explicitly to check discovery. The Codex and Copilot Caveman installer adds skills and hooks, so check the skill invocation rather than looking for a marketplace entry.
+5. If you configured OpenCode with FhGenie, confirm `opencode models --standalone | grep fhgenie` lists your configured models and a test prompt returns a valid response without authentication errors.
 
 ## Troubleshooting
 
@@ -338,3 +472,6 @@ Use the Orca `/orchestration` skill when work splits into independent changes wi
 | Vault access was denied | Add only the vault directory with the host's supported permission controls. Check `codex --help` if the flag is unavailable. Do not disable sandboxing. |
 | Caveman starts on its own | Check for `"defaultMode": "manual"` and, on Antigravity, confirm the installed plugin has skills but no always-on rule. |
 | `uab` or `uat` has no effect | Confirm this is Claude Code and that the workspace defines the named agents and trigger routing. For separate workers, use Orca instead. |
+| FhGenie returns `401` or `403` | Check `~/.secrets/fhgenie-key` permissions (`600`), ensure no trailing newline/whitespace issues, and renew the token if it is older than 30 days. |
+| `fhgenie/*` models do not appear in OpenCode | Validate `~/.config/opencode/opencode.json` with `jq -e .` and confirm you used the OpenCode v2 `providers` schema (`package`, `settings`, `models.*.modelID`). |
+| FhGenie responses take 1–3 minutes | `fhgenie/glm` and `fhgenie/glm-5.2` are heavier reasoning models; switch to `fhgenie/deepseek-flash` or `fhgenie/qwen` for 1–3 s turnaround. |
